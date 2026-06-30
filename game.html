@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Simple Game</title>
+<title>Dodge the Circles</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
@@ -26,35 +26,104 @@
   const ctx = canvas.getContext('2d');
 
   const player = {
-    x: 300,
-    y: 350,
-    size: 20,
-    speed: 4
+    x: 270,
+    y: 370,
+    w: 60,
+    h: 15,
+    speed: 5
   };
 
-  const keys = {};
+  let circles = [];
+  let score = 0;
+  let gameOver = false;
 
+  const keys = {};
   document.addEventListener('keydown', e => keys[e.key] = true);
   document.addEventListener('keyup', e => keys[e.key] = false);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'r' || e.key === 'R') reset();
+  });
+
+  function reset() {
+    circles = [];
+    score = 0;
+    gameOver = false;
+    player.x = 270;
+  }
+
+  function spawnCircle() {
+    const radius = 8 + Math.random() * 12;
+    circles.push({
+      x: Math.random() * (canvas.width - radius * 2) + radius,
+      y: -radius,
+      r: radius,
+      speed: 1.5 + Math.random() * 1.5
+    });
+  }
 
   function update() {
-    if (keys['ArrowUp']) player.y -= player.speed;
-    if (keys['ArrowDown']) player.y += player.speed;
+    if (gameOver) return;
+
     if (keys['ArrowLeft']) player.x -= player.speed;
     if (keys['ArrowRight']) player.x += player.speed;
+    player.x = Math.max(0, Math.min(canvas.width - player.w, player.x));
 
-    player.x = Math.max(0, Math.min(canvas.width - player.size, player.x));
-    player.y = Math.max(0, Math.min(canvas.height - player.size, player.y));
+    if (Math.random() < 0.02) spawnCircle();
+
+    for (let i = circles.length - 1; i >= 0; i--) {
+      const c = circles[i];
+      c.y += c.speed;
+
+      if (c.y - c.r > canvas.height) {
+        circles.splice(i, 1);
+        score++;
+        continue;
+      }
+
+      if (
+        c.y + c.r > player.y &&
+        c.x + c.r > player.x &&
+        c.x - c.r < player.x + player.w
+      ) {
+        gameOver = true;
+      }
+    }
   }
 
   function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+    for (const c of circles) {
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+      ctx.fillStyle = '#ff4757';
+      ctx.shadowColor = '#ff4757';
+      ctx.shadowBlur = 12;
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+
     ctx.fillStyle = '#00d4ff';
     ctx.shadowColor = '#00d4ff';
-    ctx.shadowBlur = 15;
-    ctx.fillRect(player.x, player.y, player.size, player.size);
+    ctx.shadowBlur = 10;
+    ctx.fillRect(player.x, player.y, player.w, player.h);
     ctx.shadowBlur = 0;
+
+    ctx.fillStyle = '#fff';
+    ctx.font = '16px Arial';
+    ctx.textAlign = 'left';
+    ctx.fillText('Score: ' + score, 10, 24);
+
+    if (gameOver) {
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#fff';
+      ctx.font = '32px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('GAME OVER', canvas.width/2, canvas.height/2 - 10);
+      ctx.font = '16px Arial';
+      ctx.fillText('Press R to restart', canvas.width/2, canvas.height/2 + 24);
+    }
   }
 
   function loop() {
