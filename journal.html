@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quick Journal</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #f5f0e8;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #2c2c2c;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .container {
+    width: 100%;
+    max-width: 1100px;
+    padding: 40px 24px 80px;
+    display: flex;
+    gap: 40px;
+    align-items: flex-start;
+  }
+  .left-col { flex: 0 0 400px; min-width: 0; }
+  .right-col { flex: 1; min-width: 0; }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.3px; color: #1a1a1a; }
+  .status { font-size: 13px; color: #888; }
+  .status.saved { color: #4caf50; }
+  .status.listening { color: #e74c3c; }
+
+  .record-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 18px;
+    border: none;
+    border-radius: 14px;
+    font-size: 18px;
+    font-family: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: #2c2c2c;
+    color: #fff;
+    margin-bottom: 20px;
+  }
+  .record-btn:hover { background: #1a1a1a; }
+  .record-btn.listening {
+    background: #c0392b;
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(192,57,43,0.5); }
+    50% { box-shadow: 0 0 0 16px rgba(192,57,43,0); }
+  }
+  .mic-icon { font-size: 24px; line-height: 1; }
+
+  .editor {
+    width: 100%;
+    min-height: 200px;
+    background: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 24px;
+    font-size: 16px;
+    line-height: 1.7;
+    font-family: inherit;
+    color: #2c2c2c;
+    resize: vertical;
+    outline: none;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    transition: box-shadow 0.2s;
+  }
+  .editor:focus { box-shadow: 0 4px 24px rgba(0,0,0,0.1); }
+  .editor::placeholder { color: #bbb; }
+
+  .meta {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 12px;
+    font-size: 13px;
+    color: #999;
+  }
+
+  .actions { display: flex; gap: 8px; margin-top: 16px; }
+  button {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 8px 18px;
+    font-size: 13px;
+    font-family: inherit;
+    color: #555;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  button:hover { background: #f0ece4; border-color: #ccc; }
+  button.primary { background: #2c2c2c; border-color: #2c2c2c; color: #fff; }
+  button.primary:hover { background: #1a1a1a; }
+
+  .unsupported {
+    text-align: center; color: #e74c3c; font-size: 14px;
+    padding: 12px; background: #fde8e8; border-radius: 8px;
+    margin-bottom: 16px; display: none;
+  }
+
+  /* Calendar */
+  .calendar {
+    background: #fff; border-radius: 12px; padding: 20px;
+    margin-top: 32px; box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .cal-header {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;
+  }
+  .cal-header h3 { font-size: 15px; font-weight: 600; color: #1a1a1a; }
+  .cal-nav {
+    background: none; border: none; font-size: 18px; color: #999;
+    cursor: pointer; padding: 4px 8px; border-radius: 6px; transition: all 0.15s;
+  }
+  .cal-nav:hover { background: #f0ece4; color: #555; }
+  .cal-grid {
+    display: grid; grid-template-columns: repeat(7, 1fr);
+    gap: 2px; text-align: center;
+  }
+  .cal-dow { font-size: 11px; color: #bbb; font-weight: 600; padding: 4px 0; text-transform: uppercase; }
+  .cal-day {
+    padding: 8px 4px; font-size: 13px; color: #555;
+    border-radius: 8px; cursor: pointer; transition: all 0.15s;
+    position: relative; min-height: 36px;
+  }
+  .cal-day:hover { background: #f0ece4; }
+  .cal-day.other { color: #ddd; }
+  .cal-day.has-entry::after {
+    content: ''; position: absolute; bottom: 4px; left: 50%;
+    transform: translateX(-50%); width: 5px; height: 5px;
+    border-radius: 50%; background: #2c2c2c;
+  }
+  .cal-day.selected { background: #2c2c2c; color: #fff; }
+  .cal-day.selected.has-entry::after { background: #fff; }
+  .cal-day.today { font-weight: 700; }
+  .filter-bar {
+    display: flex; align-items: center; gap: 8px; margin-top: 12px;
+    font-size: 13px; color: #999;
+  }
+  .filter-bar .clear-filter {
+    background: none; border: none; color: #e74c3c;
+    cursor: pointer; font-size: 13px; font-family: inherit; padding: 2px 6px; display: none;
+  }
+  .filter-bar .clear-filter:hover { text-decoration: underline; }
+  .filter-bar.active .clear-filter { display: inline; }
+
+  .upcoming-section {
+    margin-top: 24px; background: #fff; border-radius: 12px;
+    padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .upcoming-header {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; font-weight: 600; color: #999; margin-bottom: 10px;
+  }
+  .upcoming-list { display: flex; flex-direction: column; gap: 6px; }
+  .upcoming-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 10px; border-radius: 8px; cursor: pointer;
+    transition: background 0.15s; font-size: 13px;
+  }
+  .upcoming-item:hover { background: #f5f0e8; }
+  .upcoming-item .u-sushi { font-size: 12px; letter-spacing: -2px; flex-shrink: 0; }
+  .upcoming-item .u-text { flex: 1; color: #555; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .upcoming-item .u-due { font-size: 11px; color: #aaa; flex-shrink: 0; }
+  .upcoming-item .u-due.over { color: #e3a008; }
+  .upcoming-item .u-done { text-decoration: line-through; color: #bbb; }
+  .upcoming-empty { text-align: center; color: #bbb; font-size: 13px; padding: 20px 0; }
+
+  /* Tabs */
+  .tabs {
+    display: flex; gap: 4px; margin-top: 32px;
+    background: #fff; border-radius: 10px; padding: 4px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .tab {
+    flex: 1; padding: 10px; text-align: center; font-size: 13px;
+    font-weight: 500; border: none; border-radius: 8px;
+    background: none; color: #999; cursor: pointer; font-family: inherit;
+    transition: all 0.15s;
+  }
+  .tab:hover { color: #555; }
+  .tab.active { background: #2c2c2c; color: #fff; }
+
+  .sort-bar {
+    display: flex; gap: 4px; margin-top: 16px;
+    background: #fff; border-radius: 8px; padding: 3px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .sort-btn {
+    flex: 1; padding: 7px 10px; text-align: center; font-size: 12px;
+    font-weight: 500; border: none; border-radius: 6px;
+    background: none; color: #999; cursor: pointer; font-family: inherit;
+    transition: all 0.15s;
+  }
+  .sort-btn:hover { color: #555; }
+  .sort-btn.active { background: #2c2c2c; color: #fff; }
+
+  .entries-header {
+    margin-top: 20px; margin-bottom: 12px;
+    font-size: 13px; font-weight: 600; color: #999;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .entries-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .entry-card {
+    background: #fff; border-radius: 10px; padding: 16px 20px;
+    cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    transition: all 0.15s; border: 1px solid transparent;
+  }
+  .entry-card:hover { border-color: #ddd; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .entry-card-header {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .entry-date { font-size: 12px; color: #aaa; }
+  .entry-preview {
+    font-size: 14px; color: #555; margin-top: 4px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .entry-type-badge {
+    font-size: 10px; font-weight: 600; text-transform: uppercase;
+    padding: 2px 8px; border-radius: 4px; letter-spacing: 0.3px;
+  }
+  .entry-type-badge.journal { background: #e8f0fe; color: #1967d2; }
+  .entry-type-badge.action { background: #fef7e0; color: #e37400; }
+
+  .action-status {
+    font-size: 11px; font-weight: 600; padding: 2px 8px;
+    border-radius: 4px; cursor: pointer; user-select: none;
+    border: none; font-family: inherit; transition: all 0.15s;
+  }
+  .action-status.open { background: #fce8e6; color: #d93025; }
+  .action-status.open:hover { background: #f8d7da; }
+  .action-status.in-progress { background: #e8f0fe; color: #1967d2; }
+  .action-status.in-progress:hover { background: #d2e3fc; }
+  .action-status.done { background: #e6f4ea; color: #137333; }
+  .action-status.done:hover { background: #ceead6; }
+
+  .sushi { font-size: 13px; letter-spacing: -2px; flex-shrink: 0; }
+  .overdue { color: #e3a008; font-size: 14px; }
+  .entry-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .edit-btn, .delete-btn {
+    background: none; border: none; font-size: 15px;
+    cursor: pointer; padding: 4px; line-height: 1; transition: color 0.15s;
+  }
+  .edit-btn { color: #bbb; }
+  .edit-btn:hover { color: #1967d2; }
+  .delete-btn { color: #ccc; font-size: 18px; }
+  .delete-btn:hover { color: #e74c3c; }
+
+  .empty {
+    text-align: center; color: #bbb; font-size: 14px; padding: 40px 0;
+  }
+
+  /* Save Dialog */
+  .dialog-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100; padding: 20px;
+  }
+  .dialog {
+    background: #fff; border-radius: 16px; padding: 28px;
+    width: 100%; max-width: 500px; box-shadow: 0 8px 40px rgba(0,0,0,0.15);
+  }
+  .dialog h2 { font-size: 17px; font-weight: 600; margin-bottom: 16px; }
+  .dialog .preview {
+    background: #f8f6f2; border-radius: 8px; padding: 16px;
+    font-size: 14px; line-height: 1.6; color: #555; margin-bottom: 20px;
+    max-height: 120px; overflow-y: auto;
+  }
+  .dialog label { font-size: 13px; font-weight: 500; color: #555; display: block; margin-bottom: 4px; }
+  .dialog .field { margin-bottom: 16px; }
+  .type-group {
+    display: flex; gap: 12px;
+  }
+  .type-option {
+    flex: 1; padding: 14px; border: 2px solid #eee; border-radius: 10px;
+    text-align: center; cursor: pointer; transition: all 0.15s; font-size: 14px;
+  }
+  .type-option:hover { border-color: #ccc; }
+  .type-option.selected { border-color: #2c2c2c; background: #f8f6f2; }
+  .type-option .icon { font-size: 22px; display: block; margin-bottom: 4px; }
+  .type-option .label { font-weight: 500; color: #2c2c2c; }
+  .type-option .desc { font-size: 11px; color: #999; margin-top: 2px; }
+
+  select, input[type="date"] {
+    width: 100%; padding: 10px 12px; border: 1px solid #ddd;
+    border-radius: 8px; font-size: 13px; font-family: inherit;
+    color: #555; background: #fff; outline: none;
+  }
+  select:focus, input[type="date"]:focus { border-color: #2c2c2c; }
+
+  .priority-group { display: flex; gap: 8px; }
+  .priority-option {
+    flex: 1; padding: 10px; border: 2px solid #eee; border-radius: 8px;
+    text-align: center; cursor: pointer; transition: all 0.15s; font-size: 18px;
+  }
+  .priority-option:hover { border-color: #ccc; }
+  .priority-option.selected { border-color: #2c2c2c; background: #f8f6f2; }
+
+  .dialog-btns { display: flex; gap: 8px; margin-top: 20px; }
+  .dialog-btns button { flex: 1; padding: 12px; font-size: 14px; }
+
+
+
+  @media (max-width: 800px) {
+    .container { flex-direction: column; padding: 24px 16px 80px; }
+    .left-col { flex: none; width: 100%; }
+    .right-col { flex: none; width: 100%; }
+  }
+  @media (max-width: 500px) {
+    .editor { min-height: 160px; padding: 16px; font-size: 15px; }
+    .record-btn { padding: 14px; font-size: 16px; }
+    .cal-day { padding: 6px 2px; font-size: 12px; min-height: 30px; }
+    .dialog { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="left-col">
+    <header>
+      <h1>Quick Journal</h1>
+      <span class="status" id="status">Ready</span>
+    </header>
+
+    <div class="unsupported" id="unsupported">
+      Speech recognition is not available in this browser. Try Chrome or Edge.
+    </div>
+
+    <button class="record-btn" id="recordBtn">
+      <span class="mic-icon">🎤</span>
+      <span id="recordLabel">Tap to speak</span>
+    </button>
+
+    <textarea class="editor" id="editor" placeholder="Your thoughts will appear here as you speak..."></textarea>
+
+    <div class="meta">
+      <span id="wordCount">0 words</span>
+      <span id="timestamp"></span>
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="saveBtn">Save Entry</button>
+      <button id="clearBtn">Clear</button>
+    </div>
+
+    <div class="calendar" id="calendar">
+      <div class="cal-header">
+        <button class="cal-nav" id="calPrev">←</button>
+        <h3 id="calTitle"></h3>
+        <button class="cal-nav" id="calNext">→</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="filter-bar" id="filterBar">
+        <span id="filterLabel"></span>
+        <button class="clear-filter" id="clearFilter">Show all</button>
+      </div>
+    </div>
+
+    <div class="upcoming-section">
+      <div class="upcoming-header">
+        <span>Upcoming Actions</span>
+        <span id="upcomingCount"></span>
+      </div>
+      <div class="sort-bar" id="sortBar">
+        <button class="sort-btn active" data-sort="smart">Smart</button>
+        <button class="sort-btn" data-sort="due">Due Date</button>
+        <button class="sort-btn" data-sort="priority">Priority</button>
+      </div>
+      <div class="upcoming-list" id="upcomingList"></div>
+    </div>
+  </div>
+
+  <div class="right-col">
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="all">All</button>
+      <button class="tab" data-tab="journal">Journal</button>
+      <button class="tab" data-tab="action">Actions</button>
+    </div>
+
+    <div class="entries-header">
+      <span id="entriesTitle">All entries</span>
+      <span id="entryCount"></span>
+    </div>
+    <div class="entries-list" id="entriesList"></div>
+  </div>
+</div>
+
+<!-- Save Dialog -->
+<div class="dialog-overlay" id="saveDialog" style="display:none">
+  <div class="dialog">
+    <h2>Save Entry</h2>
+    <div class="preview" id="dialogPreview"></div>
+    <div class="field">
+      <label>Type</label>
+      <div class="type-group">
+        <div class="type-option selected" data-type="journal">
+          <span class="icon">📝</span>
+          <span class="label">Journal</span>
+          <div class="desc">Personal thoughts</div>
+        </div>
+        <div class="type-option" data-type="action">
+          <span class="icon">✅</span>
+          <span class="label">Action Item</span>
+          <div class="desc">Something to do</div>
+        </div>
+      </div>
+    </div>
+    <div class="field" id="actionFields" style="display:none">
+      <label>Status</label>
+      <select id="actionStatusSelect">
+        <option value="open">Open</option>
+        <option value="in-progress">In Progress</option>
+        <option value="done">Done</option>
+      </select>
+    </div>
+    <div class="field" id="priorityField" style="display:none">
+      <label>Priority</label>
+      <div class="priority-group">
+        <div class="priority-option" data-priority="1">🍣</div>
+        <div class="priority-option" data-priority="2">🍣🍣</div>
+        <div class="priority-option selected" data-priority="3">🍣🍣🍣</div>
+      </div>
+    </div>
+    <div class="field" id="parentField" style="display:none">
+      <label>Depends on (optional)</label>
+      <select id="parentSelect">
+        <option value="">None</option>
+      </select>
+    </div>
+    <div class="field" id="dueDateField" style="display:none">
+      <label>Due date (optional)</label>
+      <input type="date" id="dueDateInput" min="">
+    </div>
+    <div class="dialog-btns">
+      <button class="primary" id="confirmSave">Save</button>
+      <button id="cancelSave">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const editor = document.getElementById('editor');
+  const statusEl = document.getElementById('status');
+  const wordCountEl = document.getElementById('wordCount');
+  const timestampEl = document.getElementById('timestamp');
+  const entriesList = document.getElementById('entriesList');
+  const entryCountEl = document.getElementById('entryCount');
+  const entriesTitle = document.getElementById('entriesTitle');
+  const saveBtn = document.getElementById('saveBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const recordBtn = document.getElementById('recordBtn');
+  const recordLabel = document.getElementById('recordLabel');
+  const unsupported = document.getElementById('unsupported');
+  const sortBar = document.getElementById('sortBar');
+  const upcomingList = document.getElementById('upcomingList');
+  const upcomingCount = document.getElementById('upcomingCount');
+
+  // Calendar
+  const calGrid = document.getElementById('calGrid');
+  const calTitle = document.getElementById('calTitle');
+  const calPrev = document.getElementById('calPrev');
+  const calNext = document.getElementById('calNext');
+  const filterBar = document.getElementById('filterBar');
+  const filterLabel = document.getElementById('filterLabel');
+  const clearFilter = document.getElementById('clearFilter');
+  let calMonth = new Date().getMonth();
+  let calYear = new Date().getFullYear();
+  let selectedDate = null;
+
+  // Tabs
+  const tabBtns = document.querySelectorAll('.tab');
+  let activeTab = 'all';
+  let sortMode = 'smart';
+
+  // Dialog
+  const saveDialog = document.getElementById('saveDialog');
+  const dialogPreview = document.getElementById('dialogPreview');
+  const typeOptions = document.querySelectorAll('.type-option');
+  const actionFields = document.getElementById('actionFields');
+  const parentField = document.getElementById('parentField');
+  const actionStatusSelect = document.getElementById('actionStatusSelect');
+  const parentSelect = document.getElementById('parentSelect');
+  const dueDateInput = document.getElementById('dueDateInput');
+  const dueDateField = document.getElementById('dueDateField');
+  const priorityOptions = document.querySelectorAll('.priority-option');
+  const priorityField = document.getElementById('priorityField');
+  let dialogPriority = 3;
+  const confirmSave = document.getElementById('confirmSave');
+  const cancelSave = document.getElementById('cancelSave');
+  let dialogType = 'journal';
+  let editingId = null;
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let isListening = false;
+  let currentEntryId = null;
+  let finalText = '';
+  let loadedForEdit = false;
+
+  if (SpeechRecognition) {
+    recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = 'en-US';
+
+    const stopPhrase = 'note complete';
+
+    recognition.onresult = e => {
+      let interimText = '';
+      let shouldStop = false;
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        let t = r[0].transcript;
+        if (r.isFinal) {
+          if (t.toLowerCase().includes(stopPhrase)) {
+            t = t.replace(new RegExp(stopPhrase, 'gi'), '').trim();
+            shouldStop = true;
+          }
+          if (t) finalText += (finalText ? ' ' : '') + t;
+        } else {
+          if (t.toLowerCase().includes(stopPhrase)) {
+            t = t.replace(new RegExp(stopPhrase, 'gi'), '').trim();
+            shouldStop = true;
+          }
+          interimText += t;
+        }
+      }
+      editor.value = finalText + (interimText ? ' ' + interimText : '');
+      updateMeta();
+      editor.scrollTop = editor.scrollHeight;
+      if (shouldStop) stopListening();
+    };
+
+    recognition.onerror = e => {
+      if (e.error === 'no-speech') return;
+      stopListening();
+      statusEl.textContent = 'Error: ' + e.error;
+      statusEl.className = 'status';
+    };
+
+    recognition.onend = () => {
+      if (isListening) recognition.start();
+    };
+  } else {
+    unsupported.style.display = 'block';
+    recordBtn.style.display = 'none';
+  }
+
+  function startListening() {
+    if (!recognition) return;
+    finalText = editor.value.trim();
+    isListening = true;
+    recordBtn.classList.add('listening');
+    recordLabel.textContent = 'Listening... tap to stop';
+    statusEl.textContent = 'Listening...';
+    statusEl.className = 'status listening';
+    recognition.start();
+  }
+
+  function stopListening() {
+    if (!recognition) return;
+    isListening = false;
+    recordBtn.classList.remove('listening');
+    recordLabel.textContent = '🎤 Tap to speak';
+    statusEl.textContent = editor.value.trim() ? 'Speech captured' : 'Ready';
+    statusEl.className = 'status';
+    try { recognition.stop(); } catch {}
+    if (editor.value.trim() && !loadedForEdit) openSaveDialog();
+    loadedForEdit = false;
+  }
+
+  recordBtn.addEventListener('click', () => {
+    if (isListening) { stopListening(); return; }
+    if (!editor.value.trim()) { editor.value = ''; }
+    startListening();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === ' ' && isListening) { e.preventDefault(); }
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+      e.preventDefault();
+      if (editor.value.trim()) { if (loadedForEdit) saveDirect(); else openSaveDialog(); }
+    }
+  });
+
+  function getEntries() {
+    try { return JSON.parse(localStorage.getItem('qj_entries')) || []; }
+    catch { return []; }
+  }
+
+  function saveEntries(entries) {
+    localStorage.setItem('qj_entries', JSON.stringify(entries));
+  }
+
+  function wordCount(text) {
+    return text.trim() ? text.trim().split(/\s+/).length : 0;
+  }
+
+  function formatDate(ts) {
+    const d = new Date(ts);
+    const now = new Date();
+    if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) {
+      return 'Today ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+    return d.toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function getCreated(e) { return e.created || e.timestamp || Date.now(); }
+  function getUpdated(e) { return e.updated || e.timestamp || Date.now(); }
+
+  function getDateKey(ts) {
+    const d = new Date(ts);
+    return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
+  }
+
+  function getEntryDates() {
+    const entries = getEntries();
+    const dates = {};
+    for (const e of entries) {
+      const key = getDateKey(getCreated(e));
+      dates[key] = (dates[key] || 0) + 1;
+    }
+    return dates;
+  }
+
+  function renderCalendar() {
+    const dates = getEntryDates();
+    const firstDay = new Date(calYear, calMonth, 1).getDay();
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    const daysInPrev = new Date(calYear, calMonth, 0).getDate();
+    const today = new Date();
+    const todayKey = getDateKey(today.getTime());
+
+    calTitle.textContent = new Date(calYear, calMonth).toLocaleDateString([], { month: 'long', year: 'numeric' });
+
+    let html = '';
+    const dows = ['S','M','T','W','T','F','S'];
+    for (const d of dows) html += '<div class="cal-dow">' + d + '</div>';
+
+    for (let i = firstDay - 1; i >= 0; i--) {
+      html += '<div class="cal-day other">' + (daysInPrev - i) + '</div>';
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const key = calYear + '-' + (calMonth+1) + '-' + d;
+      const cls = ['cal-day'];
+      if (dates[key]) cls.push('has-entry');
+      if (key === todayKey) cls.push('today');
+      if (key === selectedDate) cls.push('selected');
+      html += '<div class="' + cls.join(' ') + '" data-date="' + key + '">' + d + '</div>';
+    }
+
+    const totalCells = firstDay + daysInMonth;
+    const remaining = (7 - totalCells % 7) % 7;
+    for (let d = 1; d <= remaining; d++) {
+      html += '<div class="cal-day other">' + d + '</div>';
+    }
+
+    calGrid.innerHTML = html;
+
+    calGrid.querySelectorAll('.cal-day:not(.other)').forEach(el => {
+      el.addEventListener('click', () => {
+        const date = el.dataset.date;
+        selectedDate = selectedDate === date ? null : date;
+        renderCalendar();
+        renderEntries();
+        renderUpcoming();
+      });
+    });
+
+    if (selectedDate) {
+      filterBar.classList.add('active');
+      filterLabel.textContent = 'Entries for ' + new Date(calYear, calMonth, parseInt(selectedDate.split('-')[2])).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+    } else {
+      filterBar.classList.remove('active');
+    }
+  }
+
+  calPrev.addEventListener('click', () => { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } renderCalendar(); });
+  calNext.addEventListener('click', () => { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); });
+  clearFilter.addEventListener('click', () => { selectedDate = null; renderCalendar(); renderEntries(); renderUpcoming(); });
+
+  // Tabs
+  tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      tabBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeTab = btn.dataset.tab;
+      renderEntries();
+    });
+  });
+
+  const sortBtns = document.querySelectorAll('.sort-btn');
+  sortBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      sortBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      sortMode = btn.dataset.sort;
+      renderUpcoming();
+    });
+  });
+
+  // Save Dialog
+  function openSaveDialog(id) {
+    editingId = id || null;
+    const text = editor.value.trim();
+    if (!text) { statusEl.textContent = 'Nothing to save'; statusEl.className = 'status'; return; }
+
+    dialogPreview.textContent = text;
+    dialogType = 'journal';
+    document.querySelectorAll('.type-option').forEach(el => {
+      el.classList.toggle('selected', el.dataset.type === 'journal');
+    });
+    actionFields.style.display = 'none';
+    parentField.style.display = 'none';
+    dueDateField.style.display = 'none';
+    priorityField.style.display = 'none';
+    actionStatusSelect.value = 'open';
+    dueDateInput.min = new Date().toISOString().slice(0,10);
+    dueDateInput.value = '';
+    dialogPriority = 3;
+    priorityOptions.forEach(o => o.classList.toggle('selected', o.dataset.priority === '3'));
+
+    if (editingId) {
+      const entries = getEntries();
+      const entry = entries.find(e => e.id === editingId);
+      if (entry) {
+        dialogType = entry.type || 'journal';
+        document.querySelectorAll('.type-option').forEach(el => {
+          el.classList.toggle('selected', el.dataset.type === dialogType);
+        });
+        if (dialogType === 'action') {
+          actionFields.style.display = 'block';
+          parentField.style.display = 'block';
+          dueDateField.style.display = 'block';
+          priorityField.style.display = 'block';
+          actionStatusSelect.value = entry.status || 'open';
+          dueDateInput.value = entry.dueDate || '';
+          dialogPriority = entry.priority || 3;
+          priorityOptions.forEach(o => o.classList.toggle('selected', o.dataset.priority === String(dialogPriority)));
+        }
+      }
+    }
+
+    populateParentSelect(editingId);
+    saveDialog.style.display = 'flex';
+  }
+
+  function closeSaveDialog() {
+    saveDialog.style.display = 'none';
+    editingId = null;
+  }
+
+  function populateParentSelect(excludeId) {
+    const entries = getEntries();
+    const actions = entries.filter(e => e.type === 'action' && e.id !== excludeId);
+    parentSelect.innerHTML = '<option value="">None</option>';
+    for (const a of actions) {
+      const preview = a.text.slice(0, 50) + (a.text.length > 50 ? '...' : '');
+      const opt = document.createElement('option');
+      opt.value = a.id;
+      opt.textContent = '[' + a.status + '] ' + preview;
+      parentSelect.appendChild(opt);
+    }
+  }
+
+  typeOptions.forEach(el => {
+    el.addEventListener('click', () => {
+      typeOptions.forEach(o => o.classList.remove('selected'));
+      el.classList.add('selected');
+      dialogType = el.dataset.type;
+      actionFields.style.display = dialogType === 'action' ? 'block' : 'none';
+      parentField.style.display = dialogType === 'action' ? 'block' : 'none';
+      dueDateField.style.display = dialogType === 'action' ? 'block' : 'none';
+      priorityField.style.display = dialogType === 'action' ? 'block' : 'none';
+    });
+  });
+
+  priorityOptions.forEach(el => {
+    el.addEventListener('click', () => {
+      priorityOptions.forEach(o => o.classList.remove('selected'));
+      el.classList.add('selected');
+      dialogPriority = parseInt(el.dataset.priority);
+    });
+  });
+
+  function saveDirect() {
+    const text = editor.value.trim();
+    if (!text) { statusEl.textContent = 'Nothing to save'; statusEl.className = 'status'; return; }
+
+    let entries = getEntries();
+    if (currentEntryId) {
+      const idx = entries.findIndex(e => e.id === currentEntryId);
+      if (idx !== -1) {
+        entries[idx].text = text;
+        entries[idx].updated = Date.now();
+        if (!entries[idx].created) entries[idx].created = entries[idx].timestamp || Date.now();
+      } else {
+        currentEntryId = null;
+      }
+    }
+    if (!currentEntryId) {
+      const now = Date.now();
+      const entry = {
+        id: now.toString(), text, created: now, updated: now,
+        type: 'journal', status: null, parentId: null, dueDate: null, priority: null
+      };
+      entries.push(entry);
+      currentEntryId = entry.id;
+    }
+    saveEntries(entries);
+    loadedForEdit = false;
+    renderCalendar();
+    renderEntries();
+    renderUpcoming();
+    statusEl.textContent = 'Saved ✓';
+    statusEl.className = 'status saved';
+  }
+
+  confirmSave.addEventListener('click', () => {
+    const text = editor.value.trim();
+    if (!text) return;
+
+    if (dialogType === 'action' && dueDateInput.value) {
+      const today = new Date();
+      today.setHours(0,0,0,0);
+      if (new Date(dueDateInput.value) < today) {
+        alert('Due date cannot be in the past.');
+        return;
+      }
+    }
+
+    let entries = getEntries();
+
+    if (editingId) {
+      const idx = entries.findIndex(e => e.id === editingId);
+      if (idx !== -1) {
+        entries[idx].text = text;
+        entries[idx].updated = Date.now();
+        if (!entries[idx].created) entries[idx].created = entries[idx].timestamp || Date.now();
+        entries[idx].type = dialogType;
+        if (dialogType === 'action') {
+          entries[idx].status = actionStatusSelect.value;
+          entries[idx].parentId = parentSelect.value || null;
+          entries[idx].dueDate = dueDateInput.value || null;
+          entries[idx].priority = dialogPriority;
+        } else {
+          entries[idx].status = null;
+          entries[idx].parentId = null;
+          entries[idx].dueDate = null;
+          entries[idx].priority = null;
+        }
+      }
+    } else if (currentEntryId) {
+      const idx = entries.findIndex(e => e.id === currentEntryId);
+      if (idx !== -1) {
+        entries[idx].text = text;
+        entries[idx].updated = Date.now();
+        if (!entries[idx].created) entries[idx].created = entries[idx].timestamp || Date.now();
+        entries[idx].type = dialogType;
+        if (dialogType === 'action') {
+          entries[idx].status = actionStatusSelect.value;
+          entries[idx].parentId = parentSelect.value || null;
+          entries[idx].dueDate = dueDateInput.value || null;
+          entries[idx].priority = dialogPriority;
+        } else {
+          entries[idx].status = null;
+          entries[idx].parentId = null;
+          entries[idx].dueDate = null;
+          entries[idx].priority = null;
+        }
+      } else {
+        currentEntryId = null;
+      }
+    }
+
+    if (!currentEntryId && !editingId) {
+      const now = Date.now();
+      const entry = {
+        id: now.toString(),
+        text,
+        created: now,
+        updated: now,
+        type: dialogType,
+        status: dialogType === 'action' ? actionStatusSelect.value : null,
+        parentId: dialogType === 'action' ? (parentSelect.value || null) : null,
+        dueDate: dialogType === 'action' ? (dueDateInput.value || null) : null,
+        priority: dialogType === 'action' ? dialogPriority : null
+      };
+      entries.push(entry);
+      currentEntryId = entry.id;
+    }
+
+    saveEntries(entries);
+    loadedForEdit = false;
+    closeSaveDialog();
+    renderCalendar();
+    renderEntries();
+    renderUpcoming();
+    statusEl.textContent = 'Saved ✓';
+    statusEl.className = 'status saved';
+  });
+
+  cancelSave.addEventListener('click', closeSaveDialog);
+  saveDialog.addEventListener('click', e => { if (e.target === saveDialog) closeSaveDialog(); });
+
+  saveBtn.addEventListener('click', () => {
+    if (loadedForEdit) {
+      saveDirect();
+    } else {
+      openSaveDialog();
+    }
+  });
+
+  clearBtn.addEventListener('click', () => {
+    if (isListening) stopListening();
+    if (editor.value.trim() && !confirm('Clear the current entry?')) return;
+    editor.value = '';
+    finalText = '';
+    currentEntryId = null;
+    updateMeta();
+    statusEl.textContent = 'Cleared';
+    statusEl.className = 'status';
+  });
+
+  // Cycle action status on click
+  function cycleStatus(entryId) {
+    const entries = getEntries();
+    const entry = entries.find(e => e.id === entryId);
+    if (!entry || entry.type !== 'action') return;
+    const order = ['open', 'in-progress', 'done'];
+    const idx = order.indexOf(entry.status);
+    entry.status = order[(idx + 1) % order.length];
+    saveEntries(entries);
+    renderEntries();
+    renderUpcoming();
+  }
+
+  function smartScore(e) {
+    const p = e.priority || 1;
+    let score = p * 100;
+    if (e.dueDate) {
+      const due = new Date(e.dueDate + 'T23:59:59');
+      const now = new Date();
+      const days = (due - now) / 86400000;
+      if (days < 0) score += 50;
+      else if (days <= 1) score += 40;
+      else if (days <= 3) score += 30;
+      else if (days <= 7) score += 20;
+      else if (days <= 14) score += 10;
+      else if (days <= 30) score += 5;
+    }
+    return score;
+  }
+
+  function renderUpcoming() {
+    let entries = getEntries().filter(e => e.type === 'action');
+
+    if (sortMode === 'due') {
+      entries.sort((a, b) => {
+        if (!a.dueDate && !b.dueDate) return 0;
+        if (!a.dueDate) return 1;
+        if (!b.dueDate) return -1;
+        return new Date(a.dueDate) - new Date(b.dueDate);
+      });
+    } else if (sortMode === 'priority') {
+      entries.sort((a, b) => (b.priority || 1) - (a.priority || 1));
+    } else {
+      entries.sort((a, b) => smartScore(b) - smartScore(a));
+    }
+
+    upcomingCount.textContent = entries.length;
+
+    if (entries.length === 0) {
+      upcomingList.innerHTML = '<div class="upcoming-empty">No action items.</div>';
+      return;
+    }
+
+    upcomingList.innerHTML = entries.map(e => {
+      const p = e.priority || 1;
+      const sushi = '🍣'.repeat(p);
+      const s = e.status || 'open';
+      let dueHtml = '';
+      if (e.dueDate) {
+        const due = new Date(e.dueDate + 'T23:59:59');
+        const overdue = due < Date.now() && s !== 'done';
+        const label = due.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        dueHtml = '<span class="u-due' + (overdue ? ' over' : '') + '">' + label + '</span>';
+      }
+      const textCls = s === 'done' ? 'u-done' : '';
+      return '<div class="upcoming-item" data-id="' + e.id + '">' +
+        '<span class="u-sushi">' + sushi + '</span>' +
+        '<span class="u-text ' + textCls + '">' + e.text.slice(0, 50) + (e.text.length > 50 ? '...' : '') + '</span>' +
+        dueHtml +
+      '</div>';
+    }).join('');
+
+    upcomingList.querySelectorAll('.upcoming-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const id = item.dataset.id;
+        const entries = getEntries();
+        const entry = entries.find(e => e.id === id);
+        if (!entry) return;
+        editor.value = entry.text;
+        finalText = entry.text;
+        currentEntryId = entry.id;
+        loadedForEdit = true;
+        updateMeta();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+  }
+
+  function renderEntries() {
+    let entries = getEntries();
+
+    if (selectedDate) {
+      entries = entries.filter(e => getDateKey(getCreated(e)) === selectedDate);
+    }
+
+    if (activeTab === 'journal') entries = entries.filter(e => e.type === 'journal' || !e.type);
+    if (activeTab === 'action') entries = entries.filter(e => e.type === 'action');
+
+    const titles = { all: 'All entries', journal: 'Journal entries', action: 'Action items' };
+    entriesTitle.textContent = titles[activeTab] || 'All entries';
+    entryCountEl.textContent = entries.length + ' entries';
+
+    if (entries.length === 0) {
+      entriesList.innerHTML = '<div class="empty">' + (selectedDate ? 'No entries on this day.' : activeTab === 'action' ? 'No action items yet.' : activeTab === 'journal' ? 'No journal entries yet.' : 'No entries yet. Tap the mic and start talking!') + '</div>';
+      return;
+    }
+
+    entriesList.innerHTML = entries.slice().reverse().map(e => {
+      const type = e.type === 'action' ? 'action' : 'journal';
+      const statusHtml = e.type === 'action'
+        ? '<button class="action-status ' + (e.status || 'open') + '" data-id="' + e.id + '">' + (e.status || 'open') + '</button>'
+        : '';
+      const p = e.priority || 1;
+      const sushiHtml = e.type === 'action' ? '<span class="sushi" title="Priority ' + p + '">' + '🍣'.repeat(p) + '</span>' : '';
+      const badgeHtml = '<span class="entry-type-badge ' + type + '">' + type + '</span>';
+      const created = getCreated(e);
+      const updated = getUpdated(e);
+      const edited = updated !== created;
+      let dateHtml = 'Created ' + formatDate(created) + (edited ? ' &middot; Edited ' + formatDate(updated) : '');
+      if (e.type === 'action' && e.dueDate) {
+        const due = new Date(e.dueDate + 'T23:59:59');
+        const overdue = due < Date.now() && e.status !== 'done';
+        dateHtml += ' &middot; Due ' + due.toLocaleDateString([], { month: 'short', day: 'numeric' }) + (overdue ? ' <span class="overdue">❗</span>' : '');
+      }
+      return '<div class="entry-card" data-id="' + e.id + '">' +
+        '<div class="entry-card-header">' +
+          '<div class="entry-date">' + dateHtml + '</div>' +
+          '<div class="entry-actions">' +
+            '<button class="edit-btn" data-id="' + e.id + '" title="Edit properties">✎</button>' +
+            badgeHtml +
+            statusHtml +
+            sushiHtml +
+            '<button class="delete-btn" data-id="' + e.id + '" title="Delete">×</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="entry-preview">' + e.text.replace(/\n/g, ' ') + '</div>' +
+      '</div>';
+    }).join('');
+
+    entriesList.querySelectorAll('.entry-card').forEach(card => {
+      card.addEventListener('click', e => {
+        if (e.target.classList.contains('delete-btn')) return;
+        if (e.target.classList.contains('action-status')) return;
+        if (e.target.classList.contains('edit-btn')) return;
+        loadEntry(card.dataset.id);
+      });
+    });
+
+    entriesList.querySelectorAll('.edit-btn').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const id = btn.dataset.id;
+        const entries = getEntries();
+        const entry = entries.find(e => e.id === id);
+        if (!entry) return;
+        editor.value = entry.text;
+        finalText = entry.text;
+        currentEntryId = entry.id;
+        loadedForEdit = true;
+        updateMeta();
+        openSaveDialog(id);
+      });
+    });
+
+    entriesList.querySelectorAll('.delete-btn').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        deleteEntry(btn.dataset.id);
+      });
+    });
+
+    entriesList.querySelectorAll('.action-status').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        cycleStatus(btn.dataset.id);
+      });
+    });
+  }
+
+  function loadEntry(id) {
+    const entries = getEntries();
+    const entry = entries.find(e => e.id === id);
+    if (!entry) return;
+    editor.value = entry.text;
+    finalText = entry.text;
+    currentEntryId = entry.id;
+    loadedForEdit = true;
+    updateMeta();
+    statusEl.textContent = 'Loaded entry';
+    statusEl.className = 'status';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function deleteEntry(id) {
+    let entries = getEntries();
+    entries = entries.filter(e => e.id !== id);
+    // also clear parent references
+    for (const e of entries) {
+      if (e.parentId === id) e.parentId = null;
+    }
+    saveEntries(entries);
+    if (currentEntryId === id) { currentEntryId = null; }
+    renderCalendar();
+    renderEntries();
+    renderUpcoming();
+    statusEl.textContent = 'Entry deleted';
+    statusEl.className = 'status';
+  }
+
+  function updateMeta() {
+    const text = editor.value;
+    wordCountEl.textContent = wordCount(text) + ' words';
+    timestampEl.textContent = text.trim() ? formatDate(Date.now()) : '';
+  }
+
+  editor.addEventListener('input', () => {
+    updateMeta();
+  });
+
+  renderCalendar();
+  renderEntries();
+  renderUpcoming();
+  updateMeta();
+</script>
+</body>
+</html>
