@@ -317,6 +317,40 @@
   .dialog-btns { display: flex; gap: 8px; margin-top: 20px; }
   .dialog-btns button { flex: 1; padding: 12px; font-size: 14px; }
 
+  /* Passcode */
+  .lock-screen {
+    position: fixed; inset: 0; background: #f5f0e8;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; z-index: 200; padding: 24px;
+  }
+  .lock-screen h1 { font-size: 24px; margin-bottom: 4px; }
+  .lock-screen p { color: #999; font-size: 14px; margin-bottom: 28px; }
+  .lock-input {
+    display: flex; gap: 10px; margin-bottom: 24px;
+  }
+  .lock-input input {
+    width: 44px; height: 54px; text-align: center; font-size: 24px;
+    font-family: inherit; border: 2px solid #ddd; border-radius: 10px;
+    outline: none; background: #fff; transition: border-color 0.15s;
+    caret-color: transparent;
+  }
+  .lock-input input:focus { border-color: #2c2c2c; }
+  .lock-input input.filled { border-color: #4caf50; }
+  .lock-error { color: #e74c3c; font-size: 13px; min-height: 20px; }
+  .lock-screen.hidden { display: none; }
+
+  .float-sushi {
+    position: fixed; z-index: 300; font-size: 144px;
+    display: flex; flex-direction: column; align-items: center;
+    gap: 8px; pointer-events: none; line-height: 1;
+    will-change: transform;
+  }
+  .float-sushi span {
+    font-size: 14px; color: #e74c3c; font-weight: 600;
+    background: rgba(255,255,255,0.9); padding: 3px 10px;
+    border-radius: 6px; white-space: nowrap;
+  }
+
 
 
   @media (max-width: 800px) {
@@ -333,7 +367,21 @@
 </style>
 </head>
 <body>
-<div class="container">
+<div class="lock-screen" id="lockScreen">
+  <h1>Quick Journal</h1>
+  <p>Enter passcode</p>
+  <div class="lock-input" id="lockInput">
+    <input type="tel" maxlength="1" data-idx="0">
+    <input type="tel" maxlength="1" data-idx="1">
+    <input type="tel" maxlength="1" data-idx="2">
+    <input type="tel" maxlength="1" data-idx="3">
+    <input type="tel" maxlength="1" data-idx="4">
+    <input type="tel" maxlength="1" data-idx="5">
+  </div>
+  <div class="lock-error" id="lockError"></div>
+</div>
+
+<div class="container" id="appContainer" style="display:none">
   <div class="left-col">
     <header>
       <h1>Quick Journal</h1>
@@ -457,6 +505,74 @@
 </div>
 
 <script>
+  const PASSCODE = '589562';
+  let failedAttempts = 0;
+  const lockScreen = document.getElementById('lockScreen');
+  const appContainer = document.getElementById('appContainer');
+  const lockInputs = document.querySelectorAll('#lockInput input');
+  const lockError = document.getElementById('lockError');
+
+  if (sessionStorage.getItem('qj_unlocked') === '1') {
+    lockScreen.classList.add('hidden');
+    appContainer.style.display = 'flex';
+  } else {
+    lockInputs[0].focus();
+  }
+
+  lockInputs.forEach((input, i) => {
+    input.addEventListener('input', () => {
+      input.value = input.value.replace(/\D/g, '').slice(0, 1);
+      input.classList.toggle('filled', !!input.value);
+      if (input.value && i < 5) lockInputs[i + 1].focus();
+
+      const code = Array.from(lockInputs).map(inp => inp.value).join('');
+      if (code.length === 6) {
+        if (code === PASSCODE) {
+          sessionStorage.setItem('qj_unlocked', '1');
+          lockScreen.classList.add('hidden');
+          appContainer.style.display = 'flex';
+        } else {
+          failedAttempts++;
+          lockError.textContent = 'Wrong passcode';
+          lockInputs.forEach(inp => { inp.value = ''; inp.classList.remove('filled'); });
+          lockInputs[0].focus();
+
+          if (failedAttempts >= 3) {
+            document.querySelector('.lock-input').style.display = 'none';
+            document.querySelector('.lock-screen p').textContent = '';
+
+            const el = document.createElement('div');
+            el.className = 'float-sushi';
+            el.innerHTML = '🍣<span>not for you</span>';
+            document.body.appendChild(el);
+
+            let x = Math.random() * (window.innerWidth - 200);
+            let y = Math.random() * (window.innerHeight - 200);
+            let vx = 1.5, vy = 1.8;
+
+            function bounce() {
+              x += vx;
+              y += vy;
+              const w = window.innerWidth - 144;
+              const h = window.innerHeight - 144;
+              if (x <= 0 || x >= w) { vx *= -1; x = Math.max(0, Math.min(w, x)); }
+              if (y <= 0 || y >= h) { vy *= -1; y = Math.max(0, Math.min(h, y)); }
+              el.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
+              requestAnimationFrame(bounce);
+            }
+            requestAnimationFrame(bounce);
+          }
+        }
+      }
+    });
+
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Backspace' && !input.value && i > 0) {
+        lockInputs[i - 1].focus();
+      }
+    });
+  });
+
   const editor = document.getElementById('editor');
   const statusEl = document.getElementById('status');
   const wordCountEl = document.getElementById('wordCount');
