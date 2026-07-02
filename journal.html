@@ -67,24 +67,40 @@
   }
   .mic-icon { font-size: 24px; line-height: 1; }
 
+  .toolbar {
+    display: flex; gap: 2px; padding: 6px 8px; background: #fff;
+    border-radius: 12px 12px 0 0; flex-wrap: wrap;
+    box-shadow: 0 -1px 4px rgba(0,0,0,0.04);
+  }
+  .toolbar button {
+    background: none; border: none; padding: 5px 10px; font-size: 14px;
+    cursor: pointer; border-radius: 6px; color: #555; font-family: inherit;
+    transition: all 0.15s; min-width: 30px; font-weight: 500;
+  }
+  .toolbar button:hover { background: #f0ece4; }
+  .toolbar button.active { background: #2c2c2c; color: #fff; }
+  .toolbar-sep { width: 1px; background: #eee; margin: 4px 4px; }
+
   .editor {
     width: 100%;
     min-height: 200px;
     background: #fff;
     border: none;
-    border-radius: 12px;
     padding: 24px;
     font-size: 16px;
     line-height: 1.7;
     font-family: inherit;
     color: #2c2c2c;
-    resize: vertical;
     outline: none;
     box-shadow: 0 2px 12px rgba(0,0,0,0.06);
     transition: box-shadow 0.2s;
+    border-radius: 0 0 12px 12px;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
   }
   .editor:focus { box-shadow: 0 4px 24px rgba(0,0,0,0.1); }
-  .editor::placeholder { color: #bbb; }
+  .editor[data-placeholder]:empty:before { content: attr(data-placeholder); color: #bbb; pointer-events: none; }
+  .editor :where(h3) { font-size: 1.2em; margin: 0.5em 0; }
 
   .meta {
     display: flex;
@@ -109,6 +125,7 @@
   button:hover { background: #f0ece4; border-color: #ccc; }
   button.primary { background: #2c2c2c; border-color: #2c2c2c; color: #fff; }
   button.primary:hover { background: #1a1a1a; }
+  button.primary:disabled { background: #999; cursor: not-allowed; }
 
   .unsupported {
     text-align: center; color: #e74c3c; font-size: 14px;
@@ -143,12 +160,12 @@
   .cal-day:hover { background: #f0ece4; }
   .cal-day.other { color: #ddd; }
   .cal-day.has-entry::after {
-    content: ''; position: absolute; bottom: 4px; left: 50%;
-    transform: translateX(-50%); width: 5px; height: 5px;
-    border-radius: 50%; background: #2c2c2c;
+    content: attr(data-count); position: absolute; top: 1px; right: 3px;
+    font-size: 8px; font-weight: 700; color: #2c2c2c;
+    background: rgba(0,0,0,0.06); padding: 0 3px; border-radius: 4px; line-height: 1.4;
   }
   .cal-day.selected { background: #2c2c2c; color: #fff; }
-  .cal-day.selected.has-entry::after { background: #fff; }
+  .cal-day.selected.has-entry::after { color: #fff; background: rgba(255,255,255,0.2); }
   .cal-day.today { font-weight: 700; }
   .filter-bar {
     display: flex; align-items: center; gap: 8px; margin-top: 12px;
@@ -219,10 +236,12 @@
   }
   .entries-list { display: flex; flex-direction: column; gap: 8px; }
 
+  @keyframes cardIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
   .entry-card {
     background: #fff; border-radius: 10px; padding: 16px 20px;
     cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.04);
     transition: all 0.15s; border: 1px solid transparent;
+    animation: cardIn 0.25s ease-out both;
   }
   .entry-card:hover { border-color: #ddd; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
   .entry-card-header {
@@ -230,7 +249,8 @@
   }
   .entry-date { font-size: 12px; color: #aaa; }
   .entry-preview {
-    font-size: 14px; color: #555; margin-top: 4px;
+    font-size: 14px; color: #555; margin-top: 6px; padding-top: 6px;
+    border-top: 1px solid #f0ece4;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .entry-type-badge {
@@ -339,6 +359,24 @@
   .lock-error { color: #e74c3c; font-size: 13px; min-height: 20px; }
   .lock-screen.hidden { display: none; }
 
+  .toast-container {
+    position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+    z-index: 500; display: flex; flex-direction: column; align-items: center;
+    gap: 8px; pointer-events: none;
+  }
+  .toast {
+    padding: 10px 24px; border-radius: 10px; font-size: 14px; font-family: inherit;
+    font-weight: 500; color: #fff; background: #2c2c2c;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    animation: toastIn 0.25s ease-out, toastOut 0.25s ease-in 2.3s forwards;
+    pointer-events: auto; white-space: nowrap;
+  }
+  .toast.success { background: #2e7d32; }
+  .toast.error { background: #c62828; }
+  .toast.info { background: #1565c0; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes toastOut { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(16px); } }
+
   .float-sushi {
     position: fixed; z-index: 300; font-size: 144px;
     display: flex; flex-direction: column; align-items: center;
@@ -353,6 +391,50 @@
 
 
 
+  .search-wrap { margin-bottom: 16px; position: relative; }
+  .search-wrap input {
+    width: 100%; padding: 10px 14px 10px 36px; border: 1px solid #eee;
+    border-radius: 10px; font-size: 14px; font-family: inherit; color: #555;
+    background: #fff; outline: none; box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    transition: all 0.15s;
+  }
+  .search-wrap input:focus { border-color: #2c2c2c; }
+  .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #ccc; font-size: 16px; pointer-events: none; }
+
+  .prompt-bar {
+    background: #fef7e0; border-radius: 10px; padding: 12px 14px;
+    margin-bottom: 16px; font-size: 14px; color: #e37400;
+    display: flex; align-items: center; gap: 8px; line-height: 1.5;
+  }
+  .prompt-bar .prompt-text { flex: 1; }
+  .prompt-bar button {
+    background: none; border: none; cursor: pointer; font-size: 16px;
+    padding: 4px 6px; border-radius: 6px; color: #e37400; transition: all 0.15s;
+    flex-shrink: 0; line-height: 1;
+  }
+  .prompt-bar button:hover { background: rgba(0,0,0,0.06); }
+
+  .tag-pill {
+    display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 7px;
+    border-radius: 4px; background: #e8f0fe; color: #1967d2;
+    cursor: pointer; transition: all 0.15s; letter-spacing: 0.2px;
+  }
+  .tag-pill:hover { background: #d2e3fc; }
+  .tag-pill.active { background: #1967d2; color: #fff; }
+  .tag-input-wrap { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .tag-input-wrap input {
+    flex: 1; min-width: 80px; padding: 6px 10px; border: 1px solid #ddd;
+    border-radius: 6px; font-size: 13px; font-family: inherit; outline: none;
+  }
+  .tag-input-wrap input:focus { border-color: #2c2c2c; }
+  .current-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+  .current-tags .tag-pill .remove-tag {
+    margin-left: 3px; cursor: pointer; font-weight: 700; color: inherit; opacity: 0.6;
+  }
+  .current-tags .tag-pill .remove-tag:hover { opacity: 1; }
+  .entry-tags { display: flex; gap: 3px; flex-wrap: wrap; margin-top: 5px; }
+  .entry-tags .tag-pill { font-size: 9px; padding: 1px 6px; }
+
   @media (max-width: 800px) {
     .container { flex-direction: column; padding: 24px 16px 80px; }
     .left-col { flex: none; width: 100%; }
@@ -362,7 +444,13 @@
     .editor { min-height: 160px; padding: 16px; font-size: 15px; }
     .record-btn { padding: 14px; font-size: 16px; }
     .cal-day { padding: 6px 2px; font-size: 12px; min-height: 30px; }
+    .cal-nav { padding: 8px 12px; font-size: 20px; }
     .dialog { padding: 20px; }
+    .entry-card { padding: 14px 16px; }
+    .edit-btn, .delete-btn { padding: 6px 8px; font-size: 17px; }
+    .action-status { padding: 4px 10px; font-size: 12px; }
+    button { padding: 10px 20px; min-height: 44px; }
+    .toolbar button { min-height: 36px; min-width: 36px; }
   }
 </style>
 </head>
@@ -392,12 +480,29 @@
       Speech recognition is not available in this browser. Try Chrome or Edge.
     </div>
 
-    <button class="record-btn" id="recordBtn">
+    <div class="prompt-bar" id="promptBar">
+      <span class="prompt-text" id="promptText"></span>
+      <button id="promptShuffle" title="New prompt">🎲</button>
+      <button id="promptDismiss" title="Dismiss">✕</button>
+    </div>
+
+    <button class="record-btn" id="recordBtn" aria-label="Start or stop voice recording">
       <span class="mic-icon">🎤</span>
       <span id="recordLabel">Tap to speak</span>
     </button>
 
-    <textarea class="editor" id="editor" placeholder="Your thoughts will appear here as you speak..."></textarea>
+    <div class="toolbar" id="toolbar" role="toolbar" aria-label="Text formatting">
+      <button data-cmd="bold" title="Bold" aria-label="Bold"><b>B</b></button>
+      <button data-cmd="italic" title="Italic" aria-label="Italic"><i>I</i></button>
+      <button data-cmd="underline" title="Underline" aria-label="Underline"><u>U</u></button>
+      <div class="toolbar-sep"></div>
+      <button data-cmd="insertUnorderedList" title="Bullet list" aria-label="Bullet list">☰•</button>
+      <button data-cmd="insertOrderedList" title="Numbered list" aria-label="Numbered list">1.</button>
+      <div class="toolbar-sep"></div>
+      <button data-cmd="formatBlock" title="Heading" aria-label="Heading">H</button>
+    </div>
+
+    <div class="editor" id="editor" contenteditable="true" data-placeholder="Your thoughts will appear here as you speak..."></div>
 
     <div class="meta">
       <span id="wordCount">0 words</span>
@@ -411,13 +516,15 @@
 
     <div class="calendar" id="calendar">
       <div class="cal-header">
-        <button class="cal-nav" id="calPrev">←</button>
+        <button class="cal-nav" id="calPrev" aria-label="Previous month">←</button>
         <h3 id="calTitle"></h3>
-        <button class="cal-nav" id="calNext">→</button>
+        <button class="cal-nav" id="calToday" aria-label="Jump to today">●</button>
+        <button class="cal-nav" id="calNext" aria-label="Next month">→</button>
       </div>
       <div class="cal-grid" id="calGrid"></div>
       <div class="filter-bar" id="filterBar">
         <span id="filterLabel"></span>
+        <span id="tagFilterLabel" style="display:none"></span>
         <button class="clear-filter" id="clearFilter">Show all</button>
       </div>
     </div>
@@ -437,6 +544,11 @@
   </div>
 
   <div class="right-col">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" placeholder="Search entries...">
+    </div>
+
     <div class="tabs" id="tabs">
       <button class="tab active" data-tab="all">All</button>
       <button class="tab" data-tab="journal">Journal</button>
@@ -456,6 +568,14 @@
   <div class="dialog">
     <h2>Save Entry</h2>
     <div class="preview" id="dialogPreview"></div>
+    <div style="font-size:11px;color:#bbb;margin:-12px 0 16px;text-align:right" id="dialogWordCount"></div>
+    <div class="field">
+      <label>Tags</label>
+      <div class="tag-input-wrap">
+        <input type="text" id="tagInput" placeholder="Type tag and press Enter">
+        <div class="current-tags" id="dialogTags"></div>
+      </div>
+    </div>
     <div class="field">
       <label>Type</label>
       <div class="type-group">
@@ -596,6 +716,7 @@
   const calNext = document.getElementById('calNext');
   const filterBar = document.getElementById('filterBar');
   const filterLabel = document.getElementById('filterLabel');
+  const tagFilterLabel = document.getElementById('tagFilterLabel');
   const clearFilter = document.getElementById('clearFilter');
   let calMonth = new Date().getMonth();
   let calYear = new Date().getFullYear();
@@ -623,6 +744,56 @@
   const cancelSave = document.getElementById('cancelSave');
   let dialogType = 'journal';
   let editingId = null;
+  let dialogTags = [];
+  let isSaving = false;
+
+  // Search
+  const searchInput = document.getElementById('searchInput');
+
+  // Prompts
+  const promptBar = document.getElementById('promptBar');
+  const promptText = document.getElementById('promptText');
+  const promptShuffle = document.getElementById('promptShuffle');
+  const promptDismiss = document.getElementById('promptDismiss');
+
+  // Toolbar
+  const toolbar = document.getElementById('toolbar');
+
+  // Dialog tags
+  const tagInput = document.getElementById('tagInput');
+  const dialogTagsEl = document.getElementById('dialogTags');
+
+  const PROMPTS = [
+    'What made you smile today?',
+    'What is one thing you learned?',
+    'What are you grateful for right now?',
+    'What challenged you today?',
+    'Describe your day in three words.',
+    'What would you do differently?',
+    'What goal are you working toward?',
+    'Who made a difference in your day?',
+    'What are you looking forward to?',
+    'What is on your mind right now?',
+    'How did you step out of your comfort zone?',
+    'What is a small win you had today?',
+    'What energy are you carrying and why?',
+    'If tomorrow were perfect, what would happen?',
+    'What is something you need to let go of?',
+    'What did you read, watch, or listen to that stuck with you?',
+    'What is a question you are sitting with?',
+    'What would your future self tell you?',
+    'What made you laugh today?',
+    'Describe a moment you felt fully present.',
+  ];
+
+  const toastContainer = document.getElementById('toastContainer');
+  function showToast(msg, type) {
+    const el = document.createElement('div');
+    el.className = 'toast' + (type ? ' ' + type : '');
+    el.textContent = msg;
+    toastContainer.appendChild(el);
+    setTimeout(() => { if (el.parentNode) el.remove(); }, 2600);
+  }
 
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   let recognition = null;
@@ -637,7 +808,7 @@
     recognition.interimResults = true;
     recognition.lang = 'en-US';
 
-    const stopPhrase = 'note complete';
+    const stopPhrase = 'done';
 
     recognition.onresult = e => {
       let interimText = '';
@@ -659,14 +830,18 @@
           interimText += t;
         }
       }
-      editor.value = finalText + (interimText ? ' ' + interimText : '');
+      editor.textContent = finalText + (interimText ? ' ' + interimText : '');
       updateMeta();
       editor.scrollTop = editor.scrollHeight;
       if (shouldStop) stopListening();
     };
 
+    let silenceTimer = null;
     recognition.onerror = e => {
-      if (e.error === 'no-speech') return;
+      if (e.error === 'no-speech') {
+        if (!editor.textContent.trim()) showToast('No speech detected', 'info');
+        return;
+      }
       stopListening();
       statusEl.textContent = 'Error: ' + e.error;
       statusEl.className = 'status';
@@ -682,7 +857,7 @@
 
   function startListening() {
     if (!recognition) return;
-    finalText = editor.value.trim();
+    finalText = getEditorTextTrim();
     isListening = true;
     recordBtn.classList.add('listening');
     recordLabel.textContent = 'Listening... tap to stop';
@@ -696,16 +871,16 @@
     isListening = false;
     recordBtn.classList.remove('listening');
     recordLabel.textContent = '🎤 Tap to speak';
-    statusEl.textContent = editor.value.trim() ? 'Speech captured' : 'Ready';
+    statusEl.textContent = getEditorTextTrim() ? 'Speech captured' : 'Ready';
     statusEl.className = 'status';
     try { recognition.stop(); } catch {}
-    if (editor.value.trim() && !loadedForEdit) openSaveDialog();
+    if (getEditorTextTrim() && !loadedForEdit) openSaveDialog();
     loadedForEdit = false;
   }
 
   recordBtn.addEventListener('click', () => {
     if (isListening) { stopListening(); return; }
-    if (!editor.value.trim()) { editor.value = ''; }
+    if (!getEditorTextTrim()) { clearEditor(); }
     startListening();
   });
 
@@ -713,7 +888,21 @@
     if (e.key === ' ' && isListening) { e.preventDefault(); }
     if ((e.ctrlKey || e.metaKey) && e.key === 's') {
       e.preventDefault();
-      if (editor.value.trim()) { if (loadedForEdit) saveDirect(); else openSaveDialog(); }
+      if (getEditorTextTrim()) { if (loadedForEdit) saveDirect(); else openSaveDialog(); }
+    }
+    if (e.key === 'Escape' && saveDialog.style.display !== 'none') {
+      closeSaveDialog();
+    }
+    if (e.key === 'Tab' && saveDialog.style.display !== 'none') {
+      const focusable = saveDialog.querySelectorAll('button, input, select, textarea, [tabindex]:not([tabindex="-1"])');
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey) {
+        if (document.activeElement === first) { e.preventDefault(); last.focus(); }
+      } else {
+        if (document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
     }
   });
 
@@ -726,8 +915,15 @@
     localStorage.setItem('qj_entries', JSON.stringify(entries));
   }
 
-  function wordCount(text) {
-    return text.trim() ? text.trim().split(/\s+/).length : 0;
+  function getEditorHTML() { return editor.innerHTML; }
+  function setEditorHTML(html) { editor.innerHTML = html; }
+  function getEditorText() { return editor.textContent || ''; }
+  function getEditorTextTrim() { return getEditorText().trim(); }
+  function clearEditor() { editor.innerHTML = ''; }
+
+  function wordCount(html) {
+    const text = html.replace(/<[^>]*>/g, '').trim();
+    return text ? text.split(/\s+/).length : 0;
   }
 
   function formatDate(ts) {
@@ -747,18 +943,18 @@
     return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
   }
 
-  function getEntryDates() {
+  function getEntryCounts() {
     const entries = getEntries();
-    const dates = {};
+    const counts = {};
     for (const e of entries) {
       const key = getDateKey(getCreated(e));
-      dates[key] = (dates[key] || 0) + 1;
+      counts[key] = (counts[key] || 0) + 1;
     }
-    return dates;
+    return counts;
   }
 
   function renderCalendar() {
-    const dates = getEntryDates();
+    const dates = getEntryCounts();
     const firstDay = new Date(calYear, calMonth, 1).getDay();
     const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
     const daysInPrev = new Date(calYear, calMonth, 0).getDate();
@@ -778,10 +974,11 @@
     for (let d = 1; d <= daysInMonth; d++) {
       const key = calYear + '-' + (calMonth+1) + '-' + d;
       const cls = ['cal-day'];
-      if (dates[key]) cls.push('has-entry');
+      const count = dates[key] || 0;
+      if (count) cls.push('has-entry');
       if (key === todayKey) cls.push('today');
       if (key === selectedDate) cls.push('selected');
-      html += '<div class="' + cls.join(' ') + '" data-date="' + key + '">' + d + '</div>';
+      html += '<div class="' + cls.join(' ') + '" data-date="' + key + '" data-count="' + count + '">' + d + '</div>';
     }
 
     const totalCells = firstDay + daysInMonth;
@@ -802,17 +999,30 @@
       });
     });
 
-    if (selectedDate) {
+    if (selectedDate || activeTagFilter) {
       filterBar.classList.add('active');
-      filterLabel.textContent = 'Entries for ' + new Date(calYear, calMonth, parseInt(selectedDate.split('-')[2])).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+      let label = '';
+      if (selectedDate) {
+        label += 'Entries for ' + new Date(calYear, calMonth, parseInt(selectedDate.split('-')[2])).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+      }
+      filterLabel.textContent = label;
+      if (activeTagFilter) {
+        tagFilterLabel.style.display = 'inline';
+        tagFilterLabel.innerHTML = ' &middot; Tag: <span class="tag-pill active">' + activeTagFilter.replace(/</g, '&lt;') + '</span>';
+      } else {
+        tagFilterLabel.style.display = 'none';
+      }
     } else {
       filterBar.classList.remove('active');
+      tagFilterLabel.style.display = 'none';
     }
   }
 
+  const calToday = document.getElementById('calToday');
   calPrev.addEventListener('click', () => { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } renderCalendar(); });
   calNext.addEventListener('click', () => { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); });
-  clearFilter.addEventListener('click', () => { selectedDate = null; renderCalendar(); renderEntries(); renderUpcoming(); });
+  calToday.addEventListener('click', () => { const d = new Date(); calMonth = d.getMonth(); calYear = d.getFullYear(); renderCalendar(); });
+  clearFilter.addEventListener('click', () => { selectedDate = null; activeTagFilter = null; renderCalendar(); renderEntries(); renderUpcoming(); });
 
   // Tabs
   tabBtns.forEach(btn => {
@@ -820,6 +1030,8 @@
       tabBtns.forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       activeTab = btn.dataset.tab;
+      activeTagFilter = null;
+      renderCalendar();
       renderEntries();
     });
   });
@@ -837,10 +1049,14 @@
   // Save Dialog
   function openSaveDialog(id) {
     editingId = id || null;
-    const text = editor.value.trim();
-    if (!text) { statusEl.textContent = 'Nothing to save'; statusEl.className = 'status'; return; }
+    if (!getEditorTextTrim()) { showToast('Nothing to save', 'info'); return; }
 
-    dialogPreview.textContent = text;
+    const html = getEditorHTML();
+    dialogPreview.innerHTML = html;
+    const wc = document.getElementById('dialogWordCount');
+    const plain = html.replace(/<[^>]*>/g, '');
+    const words = plain.trim() ? plain.trim().split(/\s+/).length : 0;
+    wc.textContent = words + ' words, ' + plain.length + ' chars';
     dialogType = 'journal';
     document.querySelectorAll('.type-option').forEach(el => {
       el.classList.toggle('selected', el.dataset.type === 'journal');
@@ -855,6 +1071,9 @@
     dialogPriority = 3;
     priorityOptions.forEach(o => o.classList.toggle('selected', o.dataset.priority === '3'));
 
+    dialogTags = [];
+    renderDialogTags();
+
     if (editingId) {
       const entries = getEntries();
       const entry = entries.find(e => e.id === editingId);
@@ -863,6 +1082,8 @@
         document.querySelectorAll('.type-option').forEach(el => {
           el.classList.toggle('selected', el.dataset.type === dialogType);
         });
+        dialogTags = entry.tags ? [...entry.tags] : [];
+        renderDialogTags();
         if (dialogType === 'action') {
           actionFields.style.display = 'block';
           parentField.style.display = 'block';
@@ -878,6 +1099,19 @@
 
     populateParentSelect(editingId);
     saveDialog.style.display = 'flex';
+    setTimeout(() => confirmSave.focus(), 100);
+  }
+
+  function renderDialogTags() {
+    dialogTagsEl.innerHTML = dialogTags.map(t =>
+      '<span class="tag-pill">' + t.replace(/</g, '&lt;') + ' <span class="remove-tag" data-tag="' + t.replace(/</g, '&lt;').replace(/"/g, '&quot;') + '">✕</span></span>'
+    ).join('');
+    dialogTagsEl.querySelectorAll('.remove-tag').forEach(el => {
+      el.addEventListener('click', () => {
+        dialogTags = dialogTags.filter(t => t !== el.dataset.tag);
+        renderDialogTags();
+      });
+    });
   }
 
   function closeSaveDialog() {
@@ -918,9 +1152,21 @@
     });
   });
 
+  tagInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      const tag = tagInput.value.trim().toLowerCase().replace(/[,\s]+/g, '');
+      if (tag && !dialogTags.includes(tag)) {
+        dialogTags.push(tag);
+        renderDialogTags();
+      }
+      tagInput.value = '';
+    }
+  });
+
   function saveDirect() {
-    const text = editor.value.trim();
-    if (!text) { statusEl.textContent = 'Nothing to save'; statusEl.className = 'status'; return; }
+    const text = getEditorHTML();
+    if (!getEditorTextTrim()) { showToast('Nothing to save', 'info'); return; }
 
     let entries = getEntries();
     if (currentEntryId) {
@@ -937,23 +1183,28 @@
       const now = Date.now();
       const entry = {
         id: now.toString(), text, created: now, updated: now,
-        type: 'journal', status: null, parentId: null, dueDate: null, priority: null
+        type: 'journal', status: null, parentId: null, dueDate: null, priority: null, tags: []
       };
       entries.push(entry);
       currentEntryId = entry.id;
     }
+    isSaving = true;
+    saveBtn.disabled = true;
     saveEntries(entries);
     loadedForEdit = false;
+    clearDraft();
     renderCalendar();
     renderEntries();
     renderUpcoming();
-    statusEl.textContent = 'Saved ✓';
-    statusEl.className = 'status saved';
+    showToast('Saved', 'success');
+    isSaving = false;
+    saveBtn.disabled = false;
   }
 
   confirmSave.addEventListener('click', () => {
-    const text = editor.value.trim();
-    if (!text) return;
+    if (isSaving) return;
+    const text = getEditorHTML();
+    if (!getEditorTextTrim()) return;
 
     if (dialogType === 'action' && dueDateInput.value) {
       const today = new Date();
@@ -966,46 +1217,32 @@
 
     let entries = getEntries();
 
+    const setCommonFields = (entry) => {
+      entry.text = text;
+      entry.updated = Date.now();
+      if (!entry.created) entry.created = entry.timestamp || Date.now();
+      entry.type = dialogType;
+      entry.tags = dialogTags.length ? [...dialogTags] : [];
+      if (dialogType === 'action') {
+        entry.status = actionStatusSelect.value;
+        entry.parentId = parentSelect.value || null;
+        entry.dueDate = dueDateInput.value || null;
+        entry.priority = dialogPriority;
+      } else {
+        entry.status = null;
+        entry.parentId = null;
+        entry.dueDate = null;
+        entry.priority = null;
+      }
+    };
+
     if (editingId) {
       const idx = entries.findIndex(e => e.id === editingId);
-      if (idx !== -1) {
-        entries[idx].text = text;
-        entries[idx].updated = Date.now();
-        if (!entries[idx].created) entries[idx].created = entries[idx].timestamp || Date.now();
-        entries[idx].type = dialogType;
-        if (dialogType === 'action') {
-          entries[idx].status = actionStatusSelect.value;
-          entries[idx].parentId = parentSelect.value || null;
-          entries[idx].dueDate = dueDateInput.value || null;
-          entries[idx].priority = dialogPriority;
-        } else {
-          entries[idx].status = null;
-          entries[idx].parentId = null;
-          entries[idx].dueDate = null;
-          entries[idx].priority = null;
-        }
-      }
+      if (idx !== -1) setCommonFields(entries[idx]);
     } else if (currentEntryId) {
       const idx = entries.findIndex(e => e.id === currentEntryId);
-      if (idx !== -1) {
-        entries[idx].text = text;
-        entries[idx].updated = Date.now();
-        if (!entries[idx].created) entries[idx].created = entries[idx].timestamp || Date.now();
-        entries[idx].type = dialogType;
-        if (dialogType === 'action') {
-          entries[idx].status = actionStatusSelect.value;
-          entries[idx].parentId = parentSelect.value || null;
-          entries[idx].dueDate = dueDateInput.value || null;
-          entries[idx].priority = dialogPriority;
-        } else {
-          entries[idx].status = null;
-          entries[idx].parentId = null;
-          entries[idx].dueDate = null;
-          entries[idx].priority = null;
-        }
-      } else {
-        currentEntryId = null;
-      }
+      if (idx !== -1) setCommonFields(entries[idx]);
+      else currentEntryId = null;
     }
 
     if (!currentEntryId && !editingId) {
@@ -1016,6 +1253,7 @@
         created: now,
         updated: now,
         type: dialogType,
+        tags: dialogTags.length ? [...dialogTags] : [],
         status: dialogType === 'action' ? actionStatusSelect.value : null,
         parentId: dialogType === 'action' ? (parentSelect.value || null) : null,
         dueDate: dialogType === 'action' ? (dueDateInput.value || null) : null,
@@ -1025,14 +1263,18 @@
       currentEntryId = entry.id;
     }
 
+    isSaving = true;
+    confirmSave.disabled = true;
     saveEntries(entries);
     loadedForEdit = false;
+    clearDraft();
     closeSaveDialog();
     renderCalendar();
     renderEntries();
     renderUpcoming();
-    statusEl.textContent = 'Saved ✓';
-    statusEl.className = 'status saved';
+    showToast('Saved', 'success');
+    isSaving = false;
+    confirmSave.disabled = false;
   });
 
   cancelSave.addEventListener('click', closeSaveDialog);
@@ -1048,13 +1290,12 @@
 
   clearBtn.addEventListener('click', () => {
     if (isListening) stopListening();
-    if (editor.value.trim() && !confirm('Clear the current entry?')) return;
-    editor.value = '';
+    if (getEditorTextTrim() && !confirm('Clear the current entry?')) return;
+    clearEditor();
     finalText = '';
     currentEntryId = null;
     updateMeta();
-    statusEl.textContent = 'Cleared';
-    statusEl.className = 'status';
+    showToast('Cleared', 'info');
   });
 
   // Cycle action status on click
@@ -1135,8 +1376,8 @@
         const entries = getEntries();
         const entry = entries.find(e => e.id === id);
         if (!entry) return;
-        editor.value = entry.text;
-        finalText = entry.text;
+        setEditorHTML(entry.text);
+        finalText = getEditorText();
         currentEntryId = entry.id;
         loadedForEdit = true;
         updateMeta();
@@ -1150,6 +1391,14 @@
 
     if (selectedDate) {
       entries = entries.filter(e => getDateKey(getCreated(e)) === selectedDate);
+    }
+
+    if (searchTerm) {
+      entries = entries.filter(e => (e.text || '').replace(/<[^>]*>/g, '').toLowerCase().includes(searchTerm));
+    }
+
+    if (activeTagFilter) {
+      entries = entries.filter(e => e.tags && e.tags.includes(activeTagFilter));
     }
 
     if (activeTab === 'journal') entries = entries.filter(e => e.type === 'journal' || !e.type);
@@ -1167,7 +1416,7 @@
     entriesList.innerHTML = entries.slice().reverse().map(e => {
       const type = e.type === 'action' ? 'action' : 'journal';
       const statusHtml = e.type === 'action'
-        ? '<button class="action-status ' + (e.status || 'open') + '" data-id="' + e.id + '">' + (e.status || 'open') + '</button>'
+        ? '<button class="action-status ' + (e.status || 'open') + '" data-id="' + e.id + '" aria-label="Cycle status: ' + (e.status || 'open') + '">' + (e.status || 'open') + '</button>'
         : '';
       const p = e.priority || 1;
       const sushiHtml = e.type === 'action' ? '<span class="sushi" title="Priority ' + p + '">' + '🍣'.repeat(p) + '</span>' : '';
@@ -1181,18 +1430,23 @@
         const overdue = due < Date.now() && e.status !== 'done';
         dateHtml += ' &middot; Due ' + due.toLocaleDateString([], { month: 'short', day: 'numeric' }) + (overdue ? ' <span class="overdue">❗</span>' : '');
       }
+      const tagsHtml = e.tags && e.tags.length
+        ? '<div class="entry-tags">' + e.tags.map(t => '<span class="tag-pill" data-tag="' + t.replace(/"/g, '&quot;') + '">' + t.replace(/</g, '&lt;') + '</span>').join('') + '</div>'
+        : '';
+      const previewText = e.text.replace(/<[^>]*>/g, '').replace(/\n/g, ' ');
       return '<div class="entry-card" data-id="' + e.id + '">' +
         '<div class="entry-card-header">' +
           '<div class="entry-date">' + dateHtml + '</div>' +
           '<div class="entry-actions">' +
-            '<button class="edit-btn" data-id="' + e.id + '" title="Edit properties">✎</button>' +
+            '<button class="edit-btn" data-id="' + e.id + '" title="Edit properties" aria-label="Edit entry">✎</button>' +
             badgeHtml +
             statusHtml +
             sushiHtml +
-            '<button class="delete-btn" data-id="' + e.id + '" title="Delete">×</button>' +
+            '<button class="delete-btn" data-id="' + e.id + '" title="Delete" aria-label="Delete entry">×</button>' +
           '</div>' +
         '</div>' +
-        '<div class="entry-preview">' + e.text.replace(/\n/g, ' ') + '</div>' +
+        '<div class="entry-preview">' + previewText + '</div>' +
+        tagsHtml +
       '</div>';
     }).join('');
 
@@ -1212,8 +1466,8 @@
         const entries = getEntries();
         const entry = entries.find(e => e.id === id);
         if (!entry) return;
-        editor.value = entry.text;
-        finalText = entry.text;
+        setEditorHTML(entry.text);
+        finalText = getEditorText();
         currentEntryId = entry.id;
         loadedForEdit = true;
         updateMeta();
@@ -1234,19 +1488,28 @@
         cycleStatus(btn.dataset.id);
       });
     });
+
+    entriesList.querySelectorAll('.entry-tags .tag-pill').forEach(pill => {
+      pill.addEventListener('click', e => {
+        e.stopPropagation();
+        activeTagFilter = activeTagFilter === pill.dataset.tag ? null : pill.dataset.tag;
+        renderCalendar();
+        renderEntries();
+        renderUpcoming();
+      });
+    });
   }
 
   function loadEntry(id) {
     const entries = getEntries();
     const entry = entries.find(e => e.id === id);
     if (!entry) return;
-    editor.value = entry.text;
-    finalText = entry.text;
+    setEditorHTML(entry.text);
+    finalText = getEditorText();
     currentEntryId = entry.id;
     loadedForEdit = true;
     updateMeta();
-    statusEl.textContent = 'Loaded entry';
-    statusEl.className = 'status';
+    showToast('Entry loaded', 'info');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -1262,24 +1525,123 @@
     renderCalendar();
     renderEntries();
     renderUpcoming();
-    statusEl.textContent = 'Entry deleted';
-    statusEl.className = 'status';
+    showToast('Entry deleted', 'error');
   }
 
   function updateMeta() {
-    const text = editor.value;
-    wordCountEl.textContent = wordCount(text) + ' words';
-    timestampEl.textContent = text.trim() ? formatDate(Date.now()) : '';
+    const html = getEditorHTML();
+    wordCountEl.textContent = wordCount(html) + ' words';
+    timestampEl.textContent = getEditorTextTrim() ? formatDate(Date.now()) : '';
   }
 
   editor.addEventListener('input', () => {
     updateMeta();
   });
 
+  // Toolbar
+  toolbar.querySelectorAll('[data-cmd]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cmd = btn.dataset.cmd;
+      if (cmd === 'formatBlock') {
+        const isH = document.queryCommandValue('formatBlock') === 'h3' || document.queryCommandValue('formatBlock') === 'heading 3';
+        document.execCommand('formatBlock', false, isH ? '<p>' : '<h3>');
+      } else {
+        document.execCommand(cmd, false, null);
+      }
+      editor.focus();
+    });
+  });
+
+  function updateToolbarState() {
+    if (document.activeElement !== editor) return;
+    toolbar.querySelectorAll('[data-cmd]').forEach(btn => {
+      const cmd = btn.dataset.cmd;
+      if (cmd === 'formatBlock') {
+        const isH = document.queryCommandValue('formatBlock') === 'h3' || document.queryCommandValue('formatBlock') === 'heading 3';
+        btn.classList.toggle('active', isH);
+      } else if (['bold','italic','underline'].includes(cmd)) {
+        btn.classList.toggle('active', document.queryCommandState(cmd));
+      } else {
+        btn.classList.remove('active');
+      }
+    });
+  }
+
+  document.addEventListener('selectionchange', updateToolbarState);
+
+  // Auto-save draft
+  let draftTimer = null;
+  function saveDraft() {
+    const html = getEditorHTML();
+    if (html) sessionStorage.setItem('qj_draft', html);
+    else sessionStorage.removeItem('qj_draft');
+  }
+  function startDraftTimer() {
+    if (draftTimer) clearInterval(draftTimer);
+    draftTimer = setInterval(saveDraft, 30000);
+  }
+  (function restoreDraft() {
+    const draft = sessionStorage.getItem('qj_draft');
+    if (draft) { setEditorHTML(draft); updateMeta(); }
+  })();
+  editor.addEventListener('input', () => { if (!draftTimer) startDraftTimer(); saveDraft(); });
+  // Clear draft on explicit save
+  function clearDraft() { sessionStorage.removeItem('qj_draft'); if (draftTimer) { clearInterval(draftTimer); draftTimer = null; } }
+
+  // Prompts
+  function getDailyPrompt() {
+    const start = new Date(new Date().getFullYear(), 0, 0);
+    const dayOfYear = Math.floor((new Date() - start) / 86400000);
+    return PROMPTS[dayOfYear % PROMPTS.length];
+  }
+
+  function showPrompt(text) {
+    promptText.textContent = text;
+    promptBar.style.display = '';
+  }
+
+  function hidePrompt() {
+    promptBar.style.display = 'none';
+  }
+
+  showPrompt(getDailyPrompt());
+  promptShuffle.addEventListener('click', () => showPrompt(PROMPTS[Math.floor(Math.random() * PROMPTS.length)]));
+  promptDismiss.addEventListener('click', hidePrompt);
+
+  // Search
+  let searchTerm = '';
+  searchInput.addEventListener('input', () => {
+    searchTerm = searchInput.value.trim().toLowerCase();
+    renderEntries();
+  });
+
+  // Notifications
+  function requestNotifPermission() {
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+  }
+
+  function checkDueNotifications() {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const today = new Date().toISOString().slice(0, 10);
+    const due = getEntries().filter(e => e.type === 'action' && e.status !== 'done' && e.dueDate === today);
+    for (const e of due) {
+      new Notification('Action due today', { body: e.text.replace(/<[^>]*>/g, '').slice(0, 120) });
+    }
+  }
+
+  requestNotifPermission();
+  checkDueNotifications();
+
+  // Tag filter tracking
+  let activeTagFilter = null;
+
   renderCalendar();
   renderEntries();
   renderUpcoming();
   updateMeta();
 </script>
+<div class="toast-container" id="toastContainer"></div>
 </body>
 </html>
